@@ -64,7 +64,7 @@ export const SITE_CONFIG = {
   email: "muhammadaqilhasanalghifari15@gmail.com",
   whatsappNumber: "6285624039566",
   whatsappMessage:
-    "Halo Muhammad Aqil Hasan Al Ghifari! Saya melihat portfolio 3D Lanyard Anda dan ingin berdiskusi.",
+    "Halo Muhammad Aqil Hasan Al Ghifari, saya tertarik setelah melihat portofolio Anda dan ingin berdiskusi lebih lanjut.",
   headline: "Hi, I'm Muhammad Aqil Hasan Al Ghifari.",
   subheadline:
     "Full Stack Programmer crafting Web, Desktop, Mobile & IT Systems with precision and creativity.",
