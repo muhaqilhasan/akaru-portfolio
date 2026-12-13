@@ -828,20 +828,36 @@ export default function IDCard({ isFlipped, onFlipToggle, isMobile }: IDCardProp
     };
   }, [frontTexture, backTexture, strapColorTex, strapBumpTex]);
 
-  // Card geometries
+  // Card geometries with a real 3D punched oval lanyard slot hole
   const { bodyGeometry, faceGeometry } = useMemo(() => {
+    const createSlotHole = (slotY: number, slotW: number, slotH: number) => {
+      const r = slotH / 2;
+      const hw = slotW / 2 - r;
+      const hole = new THREE.Path();
+      hole.moveTo(-hw, slotY - r);
+      hole.lineTo(hw, slotY - r);
+      hole.absarc(hw, slotY, r, -Math.PI / 2, Math.PI / 2, false);
+      hole.lineTo(-hw, slotY + r);
+      hole.absarc(-hw, slotY, r, Math.PI / 2, (Math.PI * 3) / 2, false);
+      return hole;
+    };
+
+    const slotCenterY = cardHeight / 2 - 0.195;
+
     const bodyShape = createRoundedRectShape(cardWidth, cardHeight, cardRadius);
+    bodyShape.holes.push(createSlotHole(slotCenterY, 0.35, 0.072));
     const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
       depth: cardDepth,
       bevelEnabled: true,
       bevelSegments: 4,
       steps: 1,
-      bevelSize: 0.025,
+      bevelSize: 0.024,
       bevelThickness: 0.022,
     });
     bodyGeo.center();
 
     const faceShape = createRoundedRectShape(cardWidth - 0.08, cardHeight - 0.08, cardRadius - 0.03);
+    faceShape.holes.push(createSlotHole(slotCenterY, 0.35, 0.072));
     const faceGeo = new THREE.ShapeGeometry(faceShape, 24);
     normalizeShapeUVs(faceGeo, cardWidth - 0.08, cardHeight - 0.08);
 
@@ -883,7 +899,8 @@ export default function IDCard({ isFlipped, onFlipToggle, isMobile }: IDCardProp
   const strapMid1 = useRef(new THREE.Vector3(0, 2.8, 0));
   const strapMid2 = useRef(new THREE.Vector3(0, 1.5, 0));
   const topAttachWorld = useMemo(() => new THREE.Vector3(), []);
-  const localTopOffset = useMemo(() => new THREE.Vector3(0, cardHeight / 2 + 0.34, 0), [cardHeight]);
+  // Terminates woven ribbon cleanly inside the top metal crimp sleeve above the D-ring
+  const localTopOffset = useMemo(() => new THREE.Vector3(0, cardHeight / 2 + 0.455, 0), [cardHeight]);
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
@@ -990,13 +1007,13 @@ export default function IDCard({ isFlipped, onFlipToggle, isMobile }: IDCardProp
       ribbonSegments
     );
 
-    // Position matte plastic adjuster buckle just above the metal clasp
+    // Position matte plastic breakaway buckle cleanly higher on the strap (zero clasp overlap)
     if (buckleRef.current) {
-      const bucklePos = strapMid2.current.clone().lerp(topAttachWorld, 0.65);
+      const bucklePos = strapMid1.current.clone().lerp(strapMid2.current, 0.72);
       buckleRef.current.position.copy(bucklePos);
-      const dir = topAttachWorld.clone().sub(strapMid2.current).normalize();
+      const dir = strapMid2.current.clone().sub(strapMid1.current).normalize();
       const angleZ = Math.atan2(dir.x, -dir.y);
-      buckleRef.current.rotation.set(0, cardRot.current.y * 0.15, angleZ);
+      buckleRef.current.rotation.set(0, 0, angleZ);
     }
   });
 
@@ -1014,19 +1031,23 @@ export default function IDCard({ isFlipped, onFlipToggle, isMobile }: IDCardProp
         />
       </mesh>
 
-      {/* Matte Black Breakaway / Adjuster Buckle on Strap */}
+      {/* Slim Matte Black Breakaway Buckle hugging the woven strap cleanly */}
       <group ref={buckleRef}>
         <mesh castShadow>
-          <boxGeometry args={[0.42, 0.36, 0.11]} />
-          <meshStandardMaterial color="#121621" roughness={0.55} metalness={0.2} />
+          <boxGeometry args={[0.38, 0.3, 0.068]} />
+          <meshStandardMaterial color="#111622" roughness={0.52} metalness={0.18} />
         </mesh>
-        <mesh position={[0, 0.08, 0.058]}>
-          <boxGeometry args={[0.26, 0.06, 0.02]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.4} />
+        <mesh position={[0, 0.06, 0]}>
+          <boxGeometry args={[0.41, 0.045, 0.074]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.42} metalness={0.35} />
+        </mesh>
+        <mesh position={[0, -0.06, 0]}>
+          <boxGeometry args={[0.41, 0.045, 0.074]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.42} metalness={0.35} />
         </mesh>
       </group>
 
-      {/* Main Hanging ID Card + Metal Clasp Assembly */}
+      {/* Main Hanging ID Card + Precision Metal Clasp Assembly */}
       <group
         ref={cardGroupRef}
         onPointerOver={(e) => {
@@ -1036,30 +1057,40 @@ export default function IDCard({ isFlipped, onFlipToggle, isMobile }: IDCardProp
         onPointerOut={() => setHovered(false)}
         onPointerDown={handlePointerDown}
       >
-        {/* Metallic Swivel Clasp Assembly */}
-        <group position={[0, cardHeight / 2 + 0.14, 0]}>
-          {/* Upper D-Ring connecting to woven strap */}
-          <mesh position={[0, 0.2, 0]} rotation={[0, 0, 0]} castShadow>
-            <torusGeometry args={[0.13, 0.024, 16, 32]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.94} roughness={0.16} />
+        {/* Brushed Metallic Swivel Clasp & Strap Crimp Assembly */}
+        <group position={[0, cardHeight / 2, 0]}>
+          {/* Metal Strap Crimp Sleeve gripping the bottom of the woven ribbon */}
+          <mesh position={[0, 0.435, 0]} castShadow>
+            <boxGeometry args={[0.37, 0.085, 0.062]} />
+            <meshStandardMaterial color="#181f2e" metalness={0.65} roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.39, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.022, 0.022, 0.34, 16]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.94} roughness={0.18} />
           </mesh>
 
-          {/* Swivel Barrel Joint */}
-          <mesh position={[0, 0.06, 0]} castShadow>
-            <cylinderGeometry args={[0.055, 0.065, 0.14, 20]} />
+          {/* Upper Metallic D-Ring */}
+          <mesh position={[0, 0.285, 0]} castShadow>
+            <torusGeometry args={[0.115, 0.022, 18, 36]} />
+            <meshStandardMaterial color="#dbe4ee" metalness={0.95} roughness={0.15} />
+          </mesh>
+
+          {/* Swivel Collar Flange */}
+          <mesh position={[0, 0.175, 0]} castShadow>
+            <cylinderGeometry args={[0.046, 0.062, 0.045, 24]} />
             <meshStandardMaterial color="#e2e8f0" metalness={0.96} roughness={0.14} />
           </mesh>
 
-          {/* Lobster Clasp Hook entering top card slot */}
-          <mesh position={[0, -0.09, 0]} rotation={[0, Math.PI / 2, 0]} castShadow>
-            <torusGeometry args={[0.105, 0.026, 16, 32, Math.PI * 1.65]} />
-            <meshStandardMaterial color="#cbd5e1" metalness={0.95} roughness={0.15} />
+          {/* Swivel Barrel Body */}
+          <mesh position={[0, 0.11, 0]} castShadow>
+            <cylinderGeometry args={[0.056, 0.048, 0.11, 24]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.95} roughness={0.16} />
           </mesh>
 
-          {/* Metal Clip Plate Clamp */}
-          <mesh position={[0, -0.15, 0]} castShadow>
-            <boxGeometry args={[0.32, 0.1, 0.11]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.9} roughness={0.22} />
+          {/* Lower Metal Hook Ring looping cleanly THROUGH the real 3D punched card slot */}
+          <mesh position={[0, -0.065, 0]} rotation={[0, Math.PI / 2, 0]} castShadow>
+            <torusGeometry args={[0.125, 0.023, 18, 36]} />
+            <meshStandardMaterial color="#dbe4ee" metalness={0.95} roughness={0.15} />
           </mesh>
         </group>
 
