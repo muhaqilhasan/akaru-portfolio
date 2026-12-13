@@ -61,15 +61,6 @@ export default function Hero() {
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="order-2 flex flex-col items-start lg:order-1 lg:col-span-6"
         >
-          {/* Availability Pill */}
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-400/25 bg-blue-500/10 px-3.5 py-1.5 text-xs font-medium text-blue-300 backdrop-blur-md">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            <span>Available for Freelance & Full-Time • {SITE_CONFIG.country}</span>
-          </div>
-
           {/* Main Headline */}
           <h1 className="font-display text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl xl:text-6xl">
             Hi, I&apos;m{" "}
